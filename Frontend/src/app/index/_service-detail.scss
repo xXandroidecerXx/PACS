@@ -1,0 +1,22 @@
+:host { display: block; background: var(--bg); color: var(--text); }
+.detail-page { width: min(100%, 920px); margin: 0 auto; padding: 72px 40px; }
+h1 { margin: 0; font-size: 40px; font-weight: 750; letter-spacing: -0.015em; line-height: 1.1; animation: heroEnter 600ms var(--ease-out-quart) both; }
+p, li { color: var(--text-muted); font-size: 15px; font-weight: 500; line-height: 1.65; }
+.detail-page > p { animation: heroEnter 600ms var(--ease-out-quart) both; animation-delay: 70ms; }
+.detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.detail-card {
+  margin-top: 24px;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: var(--shadow-sm);
+  animation: heroEnter 600ms var(--ease-out-quart) both;
+  animation-delay: 140ms;
+}
+h2 { margin: 0 0 10px; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+ul { margin: 0; padding-left: 20px; }
+@media (max-width: 640px) { .detail-page { padding: 48px 16px; } h1 { font-size: 30px; } .detail-grid { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  h1, .detail-page > p, .detail-card { animation: none; }
+}

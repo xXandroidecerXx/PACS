@@ -1,0 +1,38 @@
+:host {
+  display: block;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+}
+
+.admin-layout {
+  display: grid;
+  grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--bg);
+}
+
+.admin-main-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dashboard-wrapper {
+  width: 100%;
+  max-width: var(--layout-max);
+  margin: 0 auto;
+  padding: 24px 32px 56px;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .admin-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-wrapper {
+    padding: 16px 16px 80px;
+  }
+}

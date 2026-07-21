@@ -1,0 +1,30 @@
+<div class="sidebar-backdrop" *ngIf="open" (click)="closeMenu.emit()"></div>
+<aside class="sidebar" [class.open]="open">
+  <header class="sidebar-header">
+    <img src="/logo3.png" alt="IGBJ" class="sidebar-logo" />
+    <div class="sidebar-brand">
+      <span class="sidebar-brand-name">IGBJ</span>
+      <span class="sidebar-brand-sub">Imagenologia</span>
+    </div>
+  </header>
+
+  <nav class="sidebar-nav">
+    <div class="nav-section">
+      <h3 class="section-title">Trabajo</h3>
+      <a routerLink="/int-tecnico/ordenes" routerLinkActive="active" class="nav-item" (click)="closeMenu.emit()">
+        <span class="icon sl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5h6"/><path d="M9 12h6"/><path d="M9 19h6"/><rect x="4" y="3" width="16" height="18" rx="2"/></svg></span>
+        <span class="text">Ordenes Medicas</span>
+      </a>
+    </div>
+  </nav>
+
+  <footer class="sidebar-footer">
+    <div class="help-box">
+      <span class="icon sl-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14c-.7.52-1.2 1.17-1.43 2h-4.1c-.22-.65-.7-1.17-1.47-1.5Z"/></svg></span>
+      <div class="help-text">
+        <h4>Ayuda Sistema</h4>
+        <p>Soporte tecnico</p>
+      </div>
+    </div>
+  </footer>
+</aside>

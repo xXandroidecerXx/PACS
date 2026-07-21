@@ -1,0 +1,557 @@
+<div class="dashboard-content fade-in">
+  <div class="header-actions">
+    <div class="title-section">
+      <h1>Órdenes médicas</h1>
+      <p>Búsqueda, identificación DICOM y registro técnico de estudios imagenológicos</p>
+    </div>
+  </div>
+
+  <div
+    class="notification"
+    [ngClass]="notification.type"
+    *ngIf="notification"
+    [attr.role]="notification.type === 'error' ? 'alert' : 'status'"
+    aria-live="polite"
+  >
+    {{ notification.message }}
+  </div>
+
+  <section class="dicom-identification panel" aria-labelledby="dicom-identification-title">
+    <div class="panel-header">
+      <div class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 3v6M12 15v6M3 12h6M15 12h6" />
+        </svg>
+      </div>
+      <div>
+        <h2 id="dicom-identification-title">Identificación automática por DICOM</h2>
+        <p>Seleccione uno o más archivos de la misma orden para localizar al paciente.</p>
+      </div>
+    </div>
+
+    <div class="dicom-content">
+      <div class="file-selector">
+        <label for="dicom-file">Archivos DICOM</label>
+        <input
+          #dicomInput
+          id="dicom-file"
+          type="file"
+          multiple
+          (change)="onFileSelected($event)"
+          accept=".dcm,application/dicom,image/dicom"
+          class="file-input"
+          [disabled]="isAnalyzing || isUploading"
+          aria-describedby="dicom-file-help"
+        />
+        <small id="dicom-file-help">
+          Cada archivo se analiza antes de guardarse. Una nueva selección reemplaza el lote actual;
+          también puede quitar archivos individualmente antes de confirmar.
+        </small>
+      </div>
+
+      <div class="dicom-batch" *ngIf="archivosDicom.length">
+        <div class="batch-heading">
+          <div>
+            <strong>
+              {{ archivosDicom.length }}
+              {{ archivosDicom.length === 1 ? 'DICOM seleccionado' : 'DICOM seleccionados' }}
+            </strong>
+            <small>Todos deben corresponder al mismo paciente y a la misma orden.</small>
+          </div>
+          <button
+            type="button"
+            class="clear-batch"
+            (click)="quitarTodosLosArchivos()"
+            [disabled]="isAnalyzing || isUploading"
+          >
+            Quitar todos
+          </button>
+        </div>
+
+        <article
+          class="dicom-file-card"
+          *ngFor="let archivo of archivosDicom; let index = index; trackBy: trackByArchivo"
+          [class.file-error]="archivo.status === 'error'"
+          [class.file-blocked]="archivo.blocked"
+        >
+          <div class="file-card-header">
+            <div class="file-name">
+              <span
+                class="status-dot"
+                [class.loading]="archivo.status === 'analyzing'"
+                [class.error]="archivo.status === 'error' || archivo.blocked"
+                aria-hidden="true"
+              ></span>
+              <span>
+                <strong>{{ archivo.file.name }}</strong>
+                <small>{{ (archivo.file.size / 1024 / 1024) | number: '1.2-2' }} MB</small>
+              </span>
+            </div>
+            <div class="file-actions">
+              <span class="status-label" *ngIf="archivo.status === 'pending'">Pendiente</span>
+              <span class="status-label" *ngIf="archivo.status === 'analyzing'">Analizando…</span>
+              <span class="status-label success-text" *ngIf="archivo.status === 'success' && !archivo.blocked">
+                Analizado
+              </span>
+              <span class="status-label error-text" *ngIf="archivo.status === 'error'">
+                Error
+              </span>
+              <span class="status-label error-text" *ngIf="archivo.blocked">Bloqueado</span>
+              <button
+                type="button"
+                class="remove-file"
+                (click)="quitarArchivo(index)"
+                [disabled]="isAnalyzing || isUploading"
+                [attr.aria-label]="'Quitar ' + archivo.file.name"
+              >
+                Quitar
+              </button>
+            </div>
+          </div>
+
+          <div class="file-error-message" *ngIf="archivo.error" role="alert">
+            {{ archivo.error }}
+          </div>
+
+          <ng-container *ngIf="archivo.status === 'success'">
+            <div class="file-match" *ngIf="archivo.match as fileMatch">
+              <span>Orden propuesta</span>
+              <strong>N.º {{ getCandidatoOrdenId(fileMatch) || 'sin identificar' }}</strong>
+              <small>{{ getCandidatoNombre(fileMatch) }}</small>
+            </div>
+
+            <dl class="metadata-grid file-metadata" *ngIf="archivo.metadataEntries.length">
+              <div *ngFor="let meta of archivo.metadataEntries">
+                <dt>{{ meta.label }}</dt>
+                <dd>{{ meta.value }}</dd>
+              </div>
+            </dl>
+            <p class="muted-message" *ngIf="!archivo.metadataEntries.length">
+              El servidor no devolvió metadatos visibles para este archivo.
+            </p>
+
+            <div class="file-warnings" *ngIf="archivo.warnings.length">
+              <span *ngFor="let warning of archivo.warnings">{{ warning }}</span>
+            </div>
+          </ng-container>
+        </article>
+      </div>
+
+      <div class="analysis-error" *ngIf="analysisError" role="alert">
+        <strong>No se puede registrar el lote todavía.</strong>
+        <span>{{ analysisError }}</span>
+      </div>
+
+      <div class="analysis-results consolidated-results" *ngIf="analisisCompleto && !analysisError">
+        <div class="matching-card consolidated-matching">
+          <div class="subsection-heading">
+            <div>
+              <h3>Asociación consolidada con una orden</h3>
+              <p>Resultado conjunto de todos los archivos seleccionados.</p>
+            </div>
+            <div class="match-badges">
+              <span class="modality-badge" *ngIf="modalidad">{{ modalidad }}</span>
+              <span class="match-badge safe" *ngIf="coincidenciaSegura">Coincidencia segura</span>
+              <span
+                class="match-badge safe"
+                *ngIf="identificacionSegura && analisisBloqueado"
+              >
+                Orden identificada
+              </span>
+              <span class="match-badge blocked" *ngIf="analisisBloqueado">Registro bloqueado</span>
+              <span class="match-badge review" *ngIf="!identificacionSegura">
+                Selección manual necesaria
+              </span>
+            </div>
+          </div>
+
+          <div class="primary-match" *ngIf="coincidencia as match">
+            <div>
+              <span>Orden propuesta</span>
+              <strong>N.º {{ getCandidatoOrdenId(match) || 'sin identificar' }}</strong>
+              <small>{{ getCandidatoNombre(match) }}</small>
+            </div>
+            <button
+              type="button"
+              class="btn-secondary"
+              (click)="seleccionarCandidato(match)"
+              [disabled]="isLoadingOrder || getCandidatoOrdenId(match) === null"
+            >
+              {{ isCandidatoSeleccionado(match) ? 'Orden seleccionada' : 'Usar esta orden' }}
+            </button>
+          </div>
+
+          <div class="candidate-list" *ngIf="candidatos.length">
+            <h4>{{ candidatos.length === 1 ? 'Candidato encontrado' : 'Candidatos encontrados' }}</h4>
+            <button
+              type="button"
+              class="candidate-item"
+              *ngFor="let candidato of candidatos"
+              (click)="seleccionarCandidato(candidato)"
+              [class.selected]="isCandidatoSeleccionado(candidato)"
+              [disabled]="isLoadingOrder || getCandidatoOrdenId(candidato) === null"
+            >
+              <span>
+                <strong>Orden N.º {{ getCandidatoOrdenId(candidato) || '—' }}</strong>
+                <small>{{ getCandidatoNombre(candidato) }}</small>
+              </span>
+              <span class="candidate-detail">{{ getCandidatoDetalle(candidato) || 'Ver orden' }}</span>
+            </button>
+          </div>
+
+          <div class="warning-box" *ngIf="advertencias.length" role="status">
+            <strong>Advertencias del análisis</strong>
+            <ul>
+              <li *ngFor="let advertencia of advertencias">{{ advertencia }}</li>
+            </ul>
+          </div>
+
+          <div class="blocked-box" *ngIf="analisisBloqueado" role="alert">
+            <ng-container *ngIf="bloqueoSoloPorDuplicado; else identityConflict">
+              La búsqueda de la orden sigue disponible. Puede seleccionar y consultar cualquiera
+              de los candidatos, pero este archivo no puede registrarse porque ya corresponde a
+              otro registro DICOM.
+            </ng-container>
+            <ng-template #identityConflict>
+              Este conflicto no puede resolverse con una confirmación manual. Quite los archivos
+              de otro paciente u orden, o reemplace el lote antes de continuar.
+            </ng-template>
+          </div>
+
+          <div class="confirmation-box" *ngIf="requiereConfirmacion">
+            <ng-container *ngIf="ordenData; else selectBeforeConfirm">
+              <input
+                id="confirm-mismatch"
+                type="checkbox"
+                [(ngModel)]="confirmMismatch"
+              />
+              <label for="confirm-mismatch">
+                Revisé los metadatos y confirmo asociar estos {{ selectedFiles.length }} DICOM con la orden N.º
+                {{ ordenData.orden.orden_id }}.
+              </label>
+            </ng-container>
+            <ng-template #selectBeforeConfirm>
+              <p>Seleccione una orden o uno de los candidatos para confirmar la asociación.</p>
+            </ng-template>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="panels-grid">
+    <section class="panel list-panel" aria-labelledby="pending-orders-title">
+      <div class="panel-header">
+        <div class="heading-with-icon">
+          <div class="icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 5h6M9 12h6M9 19h6" />
+              <rect x="4" y="3" width="16" height="18" rx="2" />
+            </svg>
+          </div>
+          <h2 id="pending-orders-title">Órdenes pendientes</h2>
+        </div>
+        <button
+          type="button"
+          class="btn-icon"
+          (click)="cargarOrdenes()"
+          title="Actualizar órdenes"
+          aria-label="Actualizar órdenes pendientes"
+          [disabled]="isLoading"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+            <path d="M3 21v-5h5M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+            <path d="M16 8h5V3" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="search-section" role="search" aria-label="Buscar órdenes pendientes">
+        <div class="search-field">
+          <label for="search-history">Historia clínica</label>
+          <input
+            id="search-history"
+            type="text"
+            [(ngModel)]="busquedaHistoria"
+            placeholder="Coincidencia exacta"
+            numbersOnly
+            inputmode="numeric"
+          />
+        </div>
+        <div class="search-field">
+          <label for="search-ci">CI</label>
+          <input
+            id="search-ci"
+            type="text"
+            [(ngModel)]="busquedaCi"
+            placeholder="Coincidencia exacta"
+          />
+        </div>
+        <div class="search-field full-width">
+          <label for="search-name">Nombre del paciente</label>
+          <input
+            id="search-name"
+            type="search"
+            [(ngModel)]="busquedaNombre"
+            placeholder="Nombre o apellido (búsqueda parcial)"
+          />
+        </div>
+        <button
+          type="button"
+          class="clear-search"
+          *ngIf="hayFiltrosActivos"
+          (click)="limpiarBusquedas()"
+        >
+          Limpiar búsquedas
+        </button>
+      </div>
+
+      <div class="result-count" *ngIf="!isLoading">
+        {{ ordenesFiltradas.length }} de {{ ordenesPendientes.length }} órdenes
+      </div>
+
+      <div class="list-container">
+        <div class="loading-state" *ngIf="isLoading" role="status">Cargando órdenes…</div>
+
+        <div class="empty-state" *ngIf="!isLoading && ordenesPendientes.length === 0">
+          No hay órdenes pendientes.
+        </div>
+
+        <div
+          class="empty-state"
+          *ngIf="!isLoading && ordenesPendientes.length > 0 && ordenesFiltradas.length === 0"
+        >
+          No hay coincidencias con las búsquedas ingresadas.
+        </div>
+
+        <button
+          type="button"
+          class="orden-card"
+          *ngFor="let orden of ordenesFiltradas"
+          (click)="seleccionarOrden(orden.orden_id)"
+          [class.active]="ordenData?.orden?.orden_id === orden.orden_id"
+          [attr.aria-pressed]="ordenData?.orden?.orden_id === orden.orden_id"
+          [disabled]="isLoadingOrder"
+        >
+          <span class="orden-header">
+            <span class="badge">N.º {{ orden.orden_id }}</span>
+            <span class="date">{{ orden.fecha }}</span>
+          </span>
+          <span class="orden-body">
+            <strong>{{ orden.paciente }}</strong>
+            <span class="identifiers" *ngIf="orden.historia || orden.ci">
+              <span *ngIf="orden.historia">HC {{ orden.historia }}</span>
+              <span *ngIf="orden.ci">CI {{ orden.ci }}</span>
+            </span>
+            <span class="study-type">{{ orden.tipo_estudio }}</span>
+            <span class="doctor">Solicitado por: {{ orden.medico }}</span>
+          </span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel form-panel" *ngIf="ordenData; else orderPlaceholder">
+      <div class="panel-header">
+        <div class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 20h9" />
+            <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+          </svg>
+        </div>
+        <h2>Registro del estudio</h2>
+      </div>
+
+      <div class="readonly-section">
+        <h3 class="section-title">Datos del paciente y solicitud</h3>
+
+        <div class="data-grid">
+          <div class="data-item">
+            <label>N.º historia clínica</label>
+            <div class="value highlight">{{ ordenData.paciente.historia }}</div>
+          </div>
+          <div class="data-item">
+            <label>N.º orden</label>
+            <div class="value highlight">{{ ordenData.orden.orden_id }}</div>
+          </div>
+          <div class="data-item">
+            <label>Paciente</label>
+            <div class="value">{{ ordenData.paciente.nombre }}</div>
+          </div>
+          <div class="data-item">
+            <label>CI</label>
+            <div class="value">{{ ordenData.paciente.ci || 'No registrado' }}</div>
+          </div>
+          <div class="data-item">
+            <label>Fecha de solicitud</label>
+            <div class="value">{{ ordenData.orden.fecha }}</div>
+          </div>
+          <div class="data-item">
+            <label>Edad / Sexo</label>
+            <div class="value">
+              {{ ordenData.paciente.edad }} años / {{ ordenData.paciente.sexo }}
+            </div>
+          </div>
+          <div class="data-item">
+            <label>Médico solicitante</label>
+            <div class="value">{{ ordenData.medico.nombre }}</div>
+          </div>
+        </div>
+
+        <div class="study-box">
+          <label>Estudio radiológico solicitado</label>
+          <div class="study-name">{{ ordenData.orden.tipo_estudio }}</div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <form class="technical-section" (ngSubmit)="guardarEstudio()">
+        <h3 class="section-title">Datos a llenar por el técnico</h3>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="service">Servicio</label>
+            <input
+              id="service"
+              name="servicio"
+              type="text"
+              [(ngModel)]="servicio"
+              placeholder="Ej.: Rayos X"
+            />
+            <small *ngIf="servicio && analisisCompleto">Verifique el valor obtenido del DICOM.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="bed-invoice">N.º cama o factura</label>
+            <input
+              id="bed-invoice"
+              name="camaFact"
+              type="text"
+              [(ngModel)]="camaFact"
+              placeholder="Opcional"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="plate-format">Formato de placa</label>
+            <input
+              id="plate-format"
+              name="formato"
+              type="text"
+              [(ngModel)]="formato"
+              placeholder="Ej.: 25x30"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="projection">P.F. (proyección / factores)</label>
+            <input
+              id="projection"
+              name="proyeccion"
+              type="text"
+              [(ngModel)]="proyeccion"
+              placeholder="Ej.: AP / LAT"
+            />
+            <small *ngIf="proyeccion && analisisCompleto">Verifique el valor obtenido del DICOM.</small>
+          </div>
+
+          <div class="form-group">
+            <label for="modality">Modalidad DICOM</label>
+            <input
+              id="modality"
+              type="text"
+              [value]="modalidad || 'No informada por el DICOM'"
+              readonly
+            />
+          </div>
+        </div>
+
+        <div class="form-group full-width dicom-reference">
+          <label>DICOM que se registrarán</label>
+          <div class="selected-dicom" [class.missing]="!selectedFiles.length">
+            <span *ngIf="selectedFiles.length; else noSelectedDicom">
+              {{ selectedFiles.length }}
+              {{ selectedFiles.length === 1 ? 'archivo listo' : 'archivos listos' }}:
+              {{ selectedFile?.name }}
+              <ng-container *ngIf="selectedFiles.length > 1">
+                y {{ selectedFiles.length - 1 }} más
+              </ng-container>
+            </span>
+            <ng-template #noSelectedDicom>
+              <span>Seleccione uno o más archivos en el bloque superior.</span>
+            </ng-template>
+            <strong *ngIf="isAnalyzing">Analizando…</strong>
+            <strong *ngIf="analisisCompleto && !analysisError">Listo</strong>
+          </div>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Estudio realizado por</label>
+          <div class="tech-name">
+            <span class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M20 21a8 8 0 0 0-16 0" />
+                <circle cx="12" cy="7" r="4" />
+                <path d="M12 11v6M9 14h6" />
+              </svg>
+            </span>
+            {{ tecnicoNombre || 'Técnico de la sesión actual' }}
+          </div>
+        </div>
+
+        <div class="save-help" id="save-help" *ngIf="!puedeGuardar">
+          <span *ngIf="!selectedFiles.length">Seleccione uno o más DICOM.</span>
+          <span *ngIf="selectedFiles.length && !analisisCompleto && !analysisError">
+            Espere a que termine el análisis de todos los archivos.
+          </span>
+          <span *ngIf="analysisError">Quite o reemplace los DICOM que tienen error.</span>
+          <span *ngIf="analisisBloqueado">
+            {{
+              bloqueoSoloPorDuplicado
+                ? 'Puede consultar la orden seleccionada, pero el DICOM duplicado no puede registrarse.'
+                : 'El lote está bloqueado por conflicto de paciente u orden.'
+            }}
+          </span>
+          <span *ngIf="requiereConfirmacion && !confirmMismatch">
+            Confirme la asociación en el bloque de análisis.
+          </span>
+        </div>
+
+        <div class="form-actions">
+          <button
+            type="submit"
+            class="btn-primary large"
+            [disabled]="!puedeGuardar"
+            aria-describedby="save-help"
+          >
+            <span class="icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
+                <path d="M17 21v-8H7v8M7 3v5h8" />
+              </svg>
+            </span>
+            {{ textoBotonRegistro }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <ng-template #orderPlaceholder>
+      <section class="panel order-placeholder" aria-live="polite">
+        <div class="placeholder-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5h6M9 12h6M9 19h6" />
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+          </svg>
+        </div>
+        <h2>{{ isLoadingOrder ? 'Cargando orden…' : 'Seleccione una orden pendiente' }}</h2>
+        <p *ngIf="!isLoadingOrder">
+          Puede localizarla automáticamente con un DICOM o usar las tres búsquedas manuales.
+        </p>
+      </section>
+    </ng-template>
+  </div>
+</div>

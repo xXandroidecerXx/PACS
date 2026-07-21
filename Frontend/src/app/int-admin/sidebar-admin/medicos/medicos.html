@@ -1,0 +1,159 @@
+<div class="main-content-card">
+  <div class="card-header">
+    <h2>Registro de Médicos</h2>
+  </div>
+  <div class="tab-content">
+    <div class="form-section fade-in">
+      <form (ngSubmit)="saveMedico()">
+        <div class="form-grid">
+          <div class="input-group">
+            <label for="med-username">Usuario (Login)</label>
+            <input id="med-username" type="text" [(ngModel)]="medicoForm.username" name="username" placeholder="Nombre de usuario" required>
+          </div>
+          <div class="input-group">
+            <label for="med-password">Contraseña Temporal</label>
+            <input id="med-password" type="password" [(ngModel)]="medicoForm.password" name="password" placeholder="*****" required>
+          </div>
+          <div class="input-group">
+            <label for="med-nombre">Nombres</label>
+            <input id="med-nombre" type="text" [(ngModel)]="medicoForm.nombre" name="nombre" placeholder="Ej: Beysabel" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label for="med-apellido">Apellidos</label>
+            <input id="med-apellido" type="text" [(ngModel)]="medicoForm.apellido" name="apellido" placeholder="Ej: Veizaga" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label for="med-consultorio">Consultorio</label>
+            <input id="med-consultorio" type="text" [(ngModel)]="medicoForm.consultorio" name="consultorio" placeholder="Nro. o Ubicación">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="isSaving">
+            {{ isSaving ? 'Guardando...' : (editingId ? 'Actualizar Médico' : 'Crear Accesos Médico') }}
+          </button>
+          <button type="button" class="btn-secondary" *ngIf="editingId" (click)="cancelEdit()">Cancelar</button>
+        </div>
+        <div *ngIf="notification" class="notification-box fade-in" [ngClass]="notification.type" role="status">
+          <span class="icon">{{ notification.type === 'success' ? '✅' : '⚠️' }}</span>
+          {{ notification.message }}
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="main-content-card mt-4">
+  <div class="card-header">
+    <h2>Lista de Médicos</h2>
+    <span class="result-count" *ngIf="!isLoading && !loadError">{{ filteredList.length }} resultado{{ filteredList.length === 1 ? '' : 's' }}</span>
+  </div>
+
+  <div class="list-toolbar">
+    <div class="search-field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+      <input type="search" (ngModelChange)="onSearchChange($event)" [ngModel]="searchTerm" placeholder="Buscar por nombre, usuario o consultorio..." aria-label="Buscar médicos">
+    </div>
+    <select class="sort-select" aria-label="Ordenar por" [ngModel]="sortKey + ':' + sortDir" (ngModelChange)="onSortSelect($event)">
+      <option value="apellido:asc">Apellido (A-Z)</option>
+      <option value="apellido:desc">Apellido (Z-A)</option>
+      <option value="medico_id:asc">ID (menor a mayor)</option>
+      <option value="medico_id:desc">ID (mayor a menor)</option>
+      <option value="consultorio:asc">Consultorio (A-Z)</option>
+    </select>
+  </div>
+
+  <div class="table-container">
+    <table class="styled-table">
+      <thead>
+        <tr>
+          <th class="sortable" [class.sort-asc]="sortKey==='medico_id' && sortDir==='asc'" [class.sort-desc]="sortKey==='medico_id' && sortDir==='desc'" (click)="setSort('medico_id')">
+            ID <span class="sort-arrow" aria-hidden="true">▲</span>
+          </th>
+          <th class="sortable" [class.sort-asc]="sortKey==='apellido' && sortDir==='asc'" [class.sort-desc]="sortKey==='apellido' && sortDir==='desc'" (click)="setSort('apellido')">
+            Nombre Completo <span class="sort-arrow" aria-hidden="true">▲</span>
+          </th>
+          <th>Usuario</th>
+          <th class="sortable" [class.sort-asc]="sortKey==='consultorio' && sortDir==='asc'" [class.sort-desc]="sortKey==='consultorio' && sortDir==='desc'" (click)="setSort('consultorio')">
+            Consultorio <span class="sort-arrow" aria-hidden="true">▲</span>
+          </th>
+          <th>Estado</th>
+          <th><span class="sr-only">Acciones</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <ng-container *ngIf="isLoading">
+          <tr class="skeleton-row" *ngFor="let i of [1,2,3,4,5]">
+            <td colspan="6"><div class="skeleton-block" style="width: 100%; max-width: 480px;"></div></td>
+          </tr>
+        </ng-container>
+
+        <tr *ngFor="let medico of pagedList" class="row-fade-in">
+          <td data-label="ID">#{{ medico.medico_id }}</td>
+          <td data-label="Nombre">{{ medico.nombre }} {{ medico.apellido }}</td>
+          <td data-label="Usuario">{{ medico.username }}</td>
+          <td data-label="Consultorio">{{ medico.consultorio || 'N/A' }}</td>
+          <td data-label="Estado">
+            <label class="switch">
+              <input type="checkbox" [checked]="medico.estado" [disabled]="togglingId === medico.usuario_id" (change)="toggleEstado(medico)">
+              <span class="slider round"></span>
+            </label>
+            <span class="ms-2" [ngClass]="medico.estado ? 'text-green' : 'text-red'">{{ medico.estado ? 'Activo' : 'Inactivo' }}</span>
+          </td>
+          <td data-label="Acciones" class="actions-cell">
+            <button class="action-btn edit" (click)="editMedico(medico)" title="Editar" aria-label="Editar médico {{medico.nombre}} {{medico.apellido}}"></button>
+            <button
+              class="action-btn delete"
+              [class.is-busy]="deletingId === medico.medico_id"
+              (click)="requestDelete(medico)"
+              [disabled]="deletingId === medico.medico_id"
+              title="Eliminar"
+              [attr.aria-label]="'Eliminar médico ' + medico.nombre + ' ' + medico.apellido"
+            >
+              <span *ngIf="deletingId === medico.medico_id" class="mini-spinner" aria-hidden="true"></span>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="list-state" *ngIf="!isLoading && !loadError && filteredList.length === 0">
+      <span class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M11 2v6"/><path d="M5 2v6"/><path d="M5 8a6 6 0 0 0 12 0"/><path d="M17 8V2"/></svg>
+      </span>
+      <h3>{{ searchTerm ? 'Sin resultados' : 'Aún no hay médicos registrados' }}</h3>
+      <p>{{ searchTerm ? 'No encontramos médicos que coincidan con "' + searchTerm + '".' : 'Usa el formulario de arriba para crear el primer acceso.' }}</p>
+    </div>
+
+    <div class="list-state is-error" *ngIf="loadError">
+      <span class="state-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg>
+      </span>
+      <h3>No se pudo cargar la lista</h3>
+      <p>{{ loadError }}</p>
+      <button type="button" class="btn-secondary" (click)="cargarMedicos()">Reintentar</button>
+    </div>
+  </div>
+
+  <div class="pagination" *ngIf="!isLoading && !loadError && filteredList.length > pageSize">
+    <span class="pagination-info">Página {{ page }} de {{ totalPages }}</span>
+    <div class="pagination-controls">
+      <button type="button" class="pagination-btn" [disabled]="page === 1" (click)="goToPage(page - 1)" aria-label="Página anterior">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+      <span class="pagination-info">{{ page }} / {{ totalPages }}</span>
+      <button type="button" class="pagination-btn" [disabled]="page === totalPages" (click)="goToPage(page + 1)" aria-label="Página siguiente">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<app-confirm-dialog
+  *ngIf="confirmTarget as target"
+  title="Eliminar médico"
+  [message]="'¿Seguro que deseas eliminar a ' + target.nombre + ' ' + target.apellido + '? Perderá acceso al sistema de inmediato.'"
+  confirmLabel="Eliminar"
+  [busy]="deletingId === target.medico_id"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+></app-confirm-dialog>

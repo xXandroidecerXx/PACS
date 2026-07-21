@@ -1,0 +1,217 @@
+:host {
+  display: block;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.dicom-container {
+  display: flex;
+  height: calc(100vh - 64px);
+  min-height: 480px;
+  flex-direction: column;
+  overflow: hidden;
+  background: oklch(0.12 0.01 250);
+  color: oklch(0.85 0.01 250);
+  font-family: var(--font-sans);
+}
+
+.dicom-header {
+  display: flex;
+  min-height: 62px;
+  align-items: center;
+  padding: 12px 24px;
+  border-bottom: 1px solid oklch(0.22 0.015 250);
+  background: oklch(0.16 0.01 250);
+}
+
+.header-left,
+.logo-section,
+.patient-info {
+  display: flex;
+  align-items: center;
+}
+
+.header-left {
+  gap: 24px;
+}
+
+.logo-section {
+  gap: 10px;
+
+  h2 {
+    margin: 0;
+    color: oklch(0.9 0.01 250);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+}
+
+.header-icon {
+  width: 24px;
+  height: 24px;
+  color: oklch(0.65 0.12 248);
+}
+
+.patient-info {
+  min-height: 26px;
+  padding-left: 24px;
+  border-left: 1px solid oklch(0.22 0.015 250);
+}
+
+.placeholder {
+  color: oklch(0.55 0.01 250);
+  font-size: 13px;
+  font-style: italic;
+}
+
+.dicom-body,
+.viewer-area,
+.upload-prompt {
+  min-height: 0;
+  flex: 1;
+}
+
+.dicom-body {
+  display: flex;
+}
+
+.viewer-area {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  background:
+    linear-gradient(oklch(0.17 0.012 250 / 24%) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(0.17 0.012 250 / 24%) 1px, transparent 1px),
+    oklch(0.105 0.01 250);
+  background-size: 28px 28px;
+}
+
+.upload-prompt {
+  display: grid;
+  width: 100%;
+  place-items: center;
+  padding: 28px;
+  transition: background 150ms ease;
+
+  &.dragging {
+    background: oklch(0.58 0.13 235 / 9%);
+  }
+}
+
+.upload-content {
+  display: flex;
+  width: min(460px, 100%);
+  min-height: 330px;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  padding: 42px 30px;
+  border: 1px dashed oklch(0.38 0.035 245);
+  border-radius: 14px;
+  background: oklch(0.145 0.012 250 / 88%);
+  box-shadow: 0 22px 55px rgb(0 0 0 / 18%);
+  text-align: center;
+
+  h3 {
+    margin: 18px 0 7px;
+    color: oklch(0.91 0.01 250);
+    font-size: 19px;
+    font-weight: 650;
+  }
+
+  p {
+    margin: 0;
+    color: oklch(0.58 0.02 250);
+    font-size: 13px;
+  }
+
+  .upload-hint {
+    margin-top: 14px;
+    color: oklch(0.43 0.015 250);
+    font-size: 10px;
+  }
+}
+
+.upload-icon {
+  width: 58px;
+  height: 58px;
+  color: oklch(0.68 0.13 235);
+}
+
+.upload-btn {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 18px;
+  padding: 9px 18px;
+  border: 1px solid oklch(0.63 0.13 235);
+  border-radius: 8px;
+  background: oklch(0.58 0.13 235);
+  color: white;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+  transition: background 140ms ease, transform 140ms ease;
+
+  &:hover {
+    background: oklch(0.53 0.14 235);
+    transform: translateY(-1px);
+  }
+
+  input {
+    display: none;
+  }
+}
+
+.isDragging-overlay {
+  position: absolute;
+  inset: 18px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 14px;
+  border: 3px dashed oklch(0.68 0.13 235);
+  border-radius: 14px;
+  background: oklch(0.1 0.02 250 / 94%);
+  pointer-events: none;
+
+  svg {
+    width: 72px;
+    height: 72px;
+    color: oklch(0.7 0.13 235);
+  }
+
+  p {
+    margin: 0;
+    color: oklch(0.92 0.01 250);
+    font-size: 16px;
+    font-weight: 650;
+  }
+}
+
+.fade-in {
+  animation: fade-in 220ms ease-out both;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 720px) {
+  .dicom-container { height: calc(100dvh - 56px); }
+  .dicom-header { padding: 10px 14px; }
+  .patient-info { display: none; }
+  .upload-prompt { padding: 16px; }
+  .upload-content { min-height: 290px; padding: 30px 20px; }
+}

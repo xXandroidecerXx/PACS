@@ -1,0 +1,392 @@
+<section class="studies-card fade-in" aria-labelledby="studies-title">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Diagnóstico por imágenes</p>
+      <h1 id="studies-title">
+        Estudios DICOM
+        <span class="count-badge" aria-label="Total de estudios">{{ estudios.length }}</span>
+      </h1>
+      <p class="page-description">
+        Revisa las imágenes enviadas por el técnico y redacta el informe diagnóstico.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="refresh-button"
+      (click)="cargarEstudiosPendientes()"
+      [disabled]="isLoading"
+      aria-label="Actualizar lista de estudios"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20 6v5h-5" />
+        <path d="M4 18v-5h5" />
+        <path d="M18.5 9A7 7 0 0 0 6.4 6.6L4 11" />
+        <path d="M5.5 15A7 7 0 0 0 17.6 17.4L20 13" />
+      </svg>
+      {{ isLoading ? 'Actualizando…' : 'Actualizar' }}
+    </button>
+  </header>
+
+  <div
+    *ngIf="notification"
+    class="notification-banner fade-in"
+    [ngClass]="notification.type"
+    role="status"
+    aria-live="polite"
+  >
+    <span class="notification-dot" aria-hidden="true"></span>
+    <span>{{ notification.message }}</span>
+  </div>
+
+  <div class="filters-panel" aria-label="Filtros de estudios">
+    <label class="search-field">
+      <span class="sr-only">Buscar paciente, historia clínica o tipo de estudio</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </svg>
+      <input
+        type="search"
+        [(ngModel)]="filtroTexto"
+        name="filtroTexto"
+        placeholder="Buscar paciente, historia clínica o estudio…"
+        autocomplete="off"
+      />
+    </label>
+
+    <label class="status-field">
+      <span>Estado</span>
+      <select [(ngModel)]="filtroEstado" name="filtroEstado">
+        <option value="todos">Todos los estados</option>
+        <option *ngFor="let estado of estadosDisponibles" [value]="estado">{{ estado }}</option>
+      </select>
+    </label>
+
+    <button
+      *ngIf="filtroTexto || filtroEstado !== 'todos'"
+      type="button"
+      class="clear-button"
+      (click)="limpiarFiltros()"
+    >
+      Limpiar filtros
+    </button>
+
+    <p class="results-count" aria-live="polite">
+      {{ estudiosFiltrados.length }}
+      {{ estudiosFiltrados.length === 1 ? 'resultado' : 'resultados' }}
+    </p>
+  </div>
+
+  <div *ngIf="isLoading" class="state-panel" role="status">
+    <span class="spinner" aria-hidden="true"></span>
+    <strong>Cargando estudios</strong>
+    <p>Consultando las órdenes y sus imágenes DICOM.</p>
+  </div>
+
+  <div *ngIf="!isLoading && loadError" class="state-panel error-state" role="alert">
+    <span class="state-icon" aria-hidden="true">!</span>
+    <strong>No se pudo cargar la lista</strong>
+    <p>{{ loadError }}</p>
+    <button type="button" class="secondary-button" (click)="cargarEstudiosPendientes()">
+      Reintentar
+    </button>
+  </div>
+
+  <div *ngIf="!isLoading && !loadError" class="table-shell">
+    <table class="studies-table">
+      <thead>
+        <tr>
+          <th scope="col">Paciente</th>
+          <th scope="col">Historia clínica</th>
+          <th scope="col">Estado</th>
+          <th scope="col">Fecha</th>
+          <th scope="col">Tipo de estudio</th>
+          <th scope="col" class="center-column">DICOM</th>
+          <th scope="col" class="actions-heading">Acciones</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let estudio of estudiosFiltrados; trackBy: trackByEstudio">
+          <td data-label="Paciente">
+            <div class="patient-cell">
+              <span class="patient-avatar" aria-hidden="true">{{ estudio.paciente?.charAt(0) || 'P' }}</span>
+              <div>
+                <strong>{{ estudio.paciente || 'Paciente sin nombre' }}</strong>
+                <small *ngIf="estudio.ci">CI {{ estudio.ci }}</small>
+              </div>
+            </div>
+          </td>
+          <td data-label="Historia clínica">
+            <span class="clinical-id">HC {{ getHistoria(estudio) }}</span>
+          </td>
+          <td data-label="Estado">
+            <span class="status-badge" [ngClass]="getEstadoClass(estudio)">
+              <span aria-hidden="true"></span>
+              {{ getEstadoLabel(estudio) }}
+            </span>
+          </td>
+          <td data-label="Fecha">
+            {{ estudio.fecha_estudio ? (estudio.fecha_estudio | date: 'dd/MM/yyyy') : 'Sin fecha' }}
+          </td>
+          <td data-label="Tipo de estudio">
+            <strong class="study-type">{{ estudio.tipo_estudio || 'No especificado' }}</strong>
+            <small class="study-detail" *ngIf="estudio.proyeccion || estudio.formato">
+              {{ estudio.proyeccion || 'Sin proyección' }}
+              <ng-container *ngIf="estudio.formato"> · {{ estudio.formato }}</ng-container>
+            </small>
+          </td>
+          <td data-label="DICOM" class="center-column">
+            <span class="dicom-count" [class.empty]="getCantidadDicom(estudio) === 0">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2" />
+                <circle cx="12" cy="11" r="3" />
+                <path d="M8 17h8" />
+              </svg>
+              {{ getCantidadDicom(estudio) }}
+            </span>
+          </td>
+          <td data-label="Acciones" class="actions-cell">
+            <div class="action-buttons">
+              <button
+                type="button"
+                class="viewer-button"
+                (click)="verDicom(estudio)"
+                [disabled]="getCantidadDicom(estudio) === 0"
+                [attr.aria-label]="'Ver imágenes DICOM de ' + (estudio.paciente || 'paciente')"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z" />
+                  <circle cx="12" cy="12" r="2.5" />
+                </svg>
+                Ver DICOM
+              </button>
+              <button
+                type="button"
+                class="report-button"
+                (click)="seleccionarEstudio(estudio)"
+                [disabled]="!puedeRedactar(estudio)"
+                [attr.aria-label]="getAccionInformeLabel(estudio) + ' de ' + (estudio.paciente || 'paciente')"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />
+                  <path d="M14 3v6h6M8 13h8M8 17h6" />
+                </svg>
+                {{ getAccionInformeLabel(estudio) }}
+              </button>
+              <ng-container *ngIf="estudio.informe as informe">
+                <button
+                  *ngIf="informe.informe_id"
+                  type="button"
+                  class="word-button"
+                  (click)="descargarInformeWord(estudio)"
+                  [disabled]="downloadingInformeId === informe.informe_id"
+                  [attr.aria-label]="'Descargar informe Word de ' + (estudio.paciente || 'paciente')"
+                >
+                  <span
+                    *ngIf="downloadingInformeId === informe.informe_id"
+                    class="button-spinner"
+                    aria-hidden="true"
+                  ></span>
+                  <svg *ngIf="downloadingInformeId !== informe.informe_id" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z" />
+                    <path d="M14 3v6h6M8 13h8M12 12v6m-3-3 3 3 3-3" />
+                  </svg>
+                  Word
+                </button>
+              </ng-container>
+            </div>
+          </td>
+        </tr>
+
+        <tr *ngIf="estudiosFiltrados.length === 0" class="empty-row">
+          <td colspan="7">
+            <div class="empty-content">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-4-4" />
+              </svg>
+              <strong>No encontramos estudios</strong>
+              <p>Prueba con otro paciente, historia clínica o estado.</p>
+              <button type="button" class="clear-button" (click)="limpiarFiltros()">
+                Limpiar filtros
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Modal de informe -->
+<div
+  class="modal-overlay report-overlay fade-in"
+  *ngIf="estudioSeleccionado"
+  (click)="cerrarModal()"
+>
+  <section
+    class="modal-card report-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="report-modal-title"
+    (click)="$event.stopPropagation()"
+  >
+    <header class="modal-header">
+      <div>
+        <p class="modal-kicker">Estudio #{{ estudioSeleccionado.estudio_id }}</p>
+        <h2 id="report-modal-title">
+          {{
+            estudioSeleccionado.informe?.estado_revision === 'Observado'
+              ? 'Corregir informe diagnóstico'
+              : 'Redactar informe diagnóstico'
+          }}
+        </h2>
+      </div>
+
+      <button type="button" class="close-button" (click)="cerrarModal()" aria-label="Cerrar informe">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" /></svg>
+      </button>
+    </header>
+
+    <div class="modal-body">
+      <div class="study-summary">
+        <div>
+          <span>Paciente</span>
+          <strong>{{ estudioSeleccionado.paciente || 'Sin nombre' }}</strong>
+        </div>
+        <div>
+          <span>Historia clínica</span>
+          <strong>HC {{ getHistoria(estudioSeleccionado) }}</strong>
+        </div>
+        <div>
+          <span>Estudio</span>
+          <strong>{{ estudioSeleccionado.tipo_estudio || 'No especificado' }}</strong>
+        </div>
+        <div>
+          <span>Fecha</span>
+          <strong>
+            {{
+              estudioSeleccionado.fecha_estudio
+                ? (estudioSeleccionado.fecha_estudio | date: 'dd/MM/yyyy')
+                : 'Sin fecha'
+            }}
+          </strong>
+        </div>
+      </div>
+
+      <ng-container *ngIf="estudioSeleccionado.informe as informeSeleccionado">
+        <div
+          class="review-observation"
+          *ngIf="informeSeleccionado.estado_revision === 'Observado'"
+          role="note"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 8v5m0 3h.01" />
+            <circle cx="12" cy="12" r="9" />
+          </svg>
+          <div>
+            <strong>Corrección solicitada por el médico</strong>
+            <p>{{ informeSeleccionado.observaciones_medico }}</p>
+            <small>
+              Al enviar la corrección se creará la versión
+              {{ (informeSeleccionado.version || 1) + 1 }} y volverá a revisión.
+            </small>
+          </div>
+        </div>
+      </ng-container>
+
+      <div class="dicom-callout">
+        <div class="callout-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <rect x="4" y="3" width="16" height="18" rx="2" />
+            <circle cx="12" cy="11" r="3" />
+            <path d="M8 17h8" />
+          </svg>
+        </div>
+        <div>
+          <strong>{{ getCantidadDicom(estudioSeleccionado) }} imágenes DICOM disponibles</strong>
+          <p>Revísalas antes de finalizar la conclusión diagnóstica.</p>
+        </div>
+        <button
+          type="button"
+          class="viewer-button"
+          (click)="verDicom(estudioSeleccionado)"
+          [disabled]="getCantidadDicom(estudioSeleccionado) === 0"
+        >
+          Ver imágenes
+        </button>
+      </div>
+
+      <form (ngSubmit)="guardarInforme()">
+        <label class="report-field" for="conclusion">
+          <span>Hallazgos y conclusión diagnóstica <strong aria-hidden="true">*</strong></span>
+          <textarea
+            id="conclusion"
+            [(ngModel)]="conclusionForm"
+            name="conclusion"
+            rows="9"
+            maxlength="10000"
+            placeholder="Describa los hallazgos relevantes y la conclusión diagnóstica…"
+            required
+          ></textarea>
+          <small>{{ conclusionForm.length }} / 10000 caracteres</small>
+        </label>
+
+        <div
+          class="automatic-report-note"
+          *ngIf="getCantidadHallazgosInforme() > 0"
+          [class.warning]="autoReportTruncated"
+          role="status"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" />
+            <circle cx="12" cy="12" r="3.5" />
+          </svg>
+          <span>
+            <strong>{{ getCantidadHallazgosInforme() }} hallazgo(s) vinculados al informe.</strong>
+            El bloque delimitado se actualiza desde el visor; el texto redactado fuera de él se conserva.
+            <em *ngIf="autoReportTruncated">
+              El resumen visible fue limitado, pero todos los hallazgos se enviarán estructurados.
+            </em>
+          </span>
+        </div>
+
+        <footer class="modal-actions">
+          <button type="button" class="secondary-button" (click)="cerrarModal()" [disabled]="isSaving">
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="primary-button"
+            [disabled]="isSaving || !conclusionForm.trim()"
+          >
+            <span *ngIf="isSaving" class="button-spinner" aria-hidden="true"></span>
+            <svg *ngIf="!isSaving" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m5 12 4 4L19 6" />
+            </svg>
+            {{
+              isSaving
+                ? 'Guardando informe…'
+                : estudioSeleccionado.informe?.estado_revision === 'Observado'
+                  ? 'Enviar corrección al médico'
+                  : 'Enviar a revisión médica'
+            }}
+          </button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<app-visor
+  *ngIf="estudioVisor as estudio"
+  [estudio]="estudio"
+  [editable]="puedeRedactar(estudio)"
+  [hallazgos]="hallazgosVisor"
+  [mostrarAccionInforme]="puedeRedactar(estudio)"
+  [etiquetaAccionInforme]="getAccionInformeLabel(estudio)"
+  (cerrar)="cerrarVisor()"
+  (hallazgosChange)="actualizarHallazgosDesdeVisor($event)"
+  (accionInforme)="abrirInformeDesdeVisor()"
+></app-visor>

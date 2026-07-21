@@ -1,0 +1,80 @@
+<header class="admin-header">
+  <button type="button" class="menu-toggle-btn" aria-label="Abrir menú de navegación" (click)="menuToggle.emit()">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+  </button>
+  <div class="logo">
+    <img src="/logo3.png" alt="Logo IGBJ" class="logo-image" />
+    <div class="title-container">
+      <span class="logo-text">IGBJ</span>
+      <span class="subtitle">{{ rolUsuario }}</span>
+    </div>
+  </div>
+
+  <div class="user-section">
+    <div class="user-info">
+      <span class="user-name">{{ nombreUsuario }}</span>
+      <span class="user-role">{{ rolUsuario }}</span>
+    </div>
+    <button type="button" class="avatar-circle" (click)="openProfileModal()" aria-label="Editar perfil">
+      <img *ngIf="fotoPerfil" [src]="fotoPerfil" alt="Avatar" class="avatar-img" />
+      <span *ngIf="!fotoPerfil">{{ nombreUsuario.charAt(0) | uppercase }}</span>
+    </button>
+    <button class="logout-btn" (click)="logout()">
+      <span class="icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </span>
+      Salir
+    </button>
+  </div>
+</header>
+
+<div class="modal-overlay" *ngIf="showProfileModal">
+  <div class="profile-modal">
+    <div class="modal-header">
+      <h3>Editar Perfil</h3>
+      <button class="close-btn" (click)="closeProfileModal()" aria-label="Cerrar">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="photo-upload-section">
+      <div class="avatar-preview">
+        <img *ngIf="fotoPerfil" [src]="fotoPerfil" alt="Avatar Preview" />
+        <span *ngIf="!fotoPerfil">{{ editNombre.charAt(0) | uppercase }}</span>
+      </div>
+      <label class="upload-btn">
+        <span class="icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+        </span>
+        Subir Nueva Foto
+        <input type="file" accept="image/*" (change)="onFileSelected($event)" hidden>
+      </label>
+    </div>
+
+    <div class="modal-body">
+      <div class="input-group">
+        <label>Nombre de Usuario (Login)</label>
+        <input type="text" [(ngModel)]="editUsername" class="input-field">
+      </div>
+      <div class="input-group">
+        <label>Nombre</label>
+        <input type="text" [(ngModel)]="editNombre" class="input-field">
+      </div>
+      <div class="input-group">
+        <label>Apellido</label>
+        <input type="text" [(ngModel)]="editApellido" class="input-field">
+      </div>
+      <div class="input-group">
+        <label>Nueva Contrasena (Opcional)</label>
+        <input type="password" [(ngModel)]="editPassword" placeholder="Dejar en blanco para no cambiar" class="input-field">
+      </div>
+    </div>
+
+    <button *ngIf="!showSuccess" class="save-profile-btn" (click)="saveProfile()" [disabled]="isSaving">
+      {{ isSaving ? 'Guardando...' : 'Guardar Cambios' }}
+    </button>
+    <div *ngIf="showSuccess" class="success-message fade-in">
+      Se realizaron los cambios correctamente
+    </div>
+  </div>
+</div>

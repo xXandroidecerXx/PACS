@@ -1,0 +1,109 @@
+<div class="main-content-card">
+  <div class="card-header">
+    <h2>Programar Orden de Estudio (Rayos X)</h2>
+  </div>
+
+  <div class="tab-content">
+    <div *ngIf="notification" class="notification-box fade-in" [ngClass]="notification.type">
+      <span class="icon">{{ notification.type === 'success' ? '✅' : '⚠️' }}</span>
+      {{ notification.message }}
+    </div>
+
+    <!-- Sección de Búsqueda -->
+    <div class="search-section">
+      <h3>Buscar Paciente</h3>
+      <div class="search-controls">
+        <div class="input-group">
+          <label for="busqueda-paciente">Historia clínica, CI/carnet o nombre</label>
+          <input
+            id="busqueda-paciente"
+            type="search"
+            [(ngModel)]="historialBusqueda"
+            placeholder="Ej. 12345, 7654321-LP o Ana Pérez"
+            autocomplete="off"
+            (keyup.enter)="buscarPaciente()"
+          >
+        </div>
+        <button class="btn-primary" (click)="buscarPaciente()" [disabled]="isSearching || !historialBusqueda.trim()">
+          {{ isSearching ? 'Buscando...' : 'Buscar Paciente' }}
+        </button>
+      </div>
+
+      <div
+        *ngIf="pacientesCoincidentes.length > 1"
+        class="search-results"
+        aria-live="polite"
+      >
+        <p>Se encontraron {{ pacientesCoincidentes.length }} pacientes. Selecciona el correcto:</p>
+        <div class="patient-options">
+          <button
+            *ngFor="let paciente of pacientesCoincidentes"
+            type="button"
+            class="patient-option"
+            [attr.aria-label]="'Seleccionar a ' + paciente.nombre + ' ' + paciente.apellido"
+            (click)="seleccionarPaciente(paciente)"
+          >
+            <strong>{{ paciente.nombre }} {{ paciente.apellido }}</strong>
+            <span>HC {{ paciente.historia }} · CI {{ paciente.ci }}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Ficha Clínica de Solicitud -->
+    <div *ngIf="pacienteEncontrado" class="fade-in ficha-medica">
+      
+      <div class="ficha-header">
+        <h2>Solicitud de Imagenología</h2>
+        <p>Instituto de Gastroenterología Boliviano Japonés</p>
+      </div>
+
+      <!-- Datos del Establecimiento -->
+      <div class="ficha-establecimiento">
+        <div><strong>Red:</strong> Cercado</div>
+        <div><strong>Municipio:</strong> Cercado</div>
+        <div><strong>Establecimiento:</strong> I.G.B.J</div>
+      </div>
+
+      <!-- Datos del Paciente -->
+      <div class="ficha-paciente">
+        <div><strong>Nº Historia Clínica:</strong> <span class="historia-numero">{{ pacienteEncontrado.historia }}</span></div>
+        <div><strong>Fecha de Solicitud:</strong> {{ fechaSolicitud }}</div>
+        
+        <div class="nombre-completo"><strong>Nombre Completo:</strong> {{ pacienteEncontrado.nombre }} {{ pacienteEncontrado.apellido }}</div>
+        
+        <div><strong>Nº Registro:</strong> {{ fechaNacimientoStr }}</div>
+        <div><strong>Edad:</strong> {{ edadPaciente }}</div>
+        
+        <div><strong>Sexo:</strong> {{ pacienteEncontrado.sexo === 'M' ? 'Masculino' : 'Femenino' }}</div>
+      </div>
+
+      <!-- Formulario Médico -->
+      <form (ngSubmit)="programarCita()">
+        <div class="ficha-detalles">
+          <h3>Detalles Clínicos</h3>
+          
+          <div class="input-group">
+            <label>Diagnóstico Principal</label>
+            <textarea [(ngModel)]="diagnostico_princi" name="diagnostico_princi" required placeholder="Describa el diagnóstico principal y/o motivo del estudio..."></textarea>
+          </div>
+
+          <div class="input-group">
+            <label>Estudio de Imagenología Solicitado</label>
+            <select [(ngModel)]="tipo_estudio" name="tipo_estudio" required>
+              <option value="Radiografía Abdominal">Radiografía Abdominal</option>
+              <option value="Radiografía de Tórax">Radiografía de Tórax</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ficha-actions">
+          <button type="submit" class="btn-primary btn-submit" [disabled]="isSaving || !diagnostico_princi">
+            {{ isSaving ? 'Procesando Solicitud...' : 'Emitir Orden de Estudio' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>

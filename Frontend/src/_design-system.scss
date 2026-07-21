@@ -1,0 +1,74 @@
+/* === IGBJ Design System (imported from Alfonzo) === */
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700;800&family=Geist+Mono:wght@400;500;600&display=swap');
+
+:root {
+  --bg: oklch(0.985 0.004 240);
+  --surface: #ffffff;
+  --surface-2: oklch(0.97 0.005 240);
+  --surface-3: oklch(0.945 0.006 240);
+  --border: oklch(0.9 0.01 240);
+  --border-strong: oklch(0.83 0.012 240);
+  --text: oklch(0.18 0.015 245);
+  --text-muted: oklch(0.5 0.012 245);
+  --text-faint: oklch(0.51 0.01 245);
+
+  --accent: oklch(0.42 0.13 248);
+  --accent-hover: oklch(0.36 0.13 248);
+  --accent-soft: oklch(0.95 0.025 248);
+  --accent-fg: #ffffff;
+
+  --success: oklch(0.58 0.12 155);
+  --success-soft: oklch(0.96 0.03 155);
+  --warning: oklch(0.7 0.14 70);
+  --warning-soft: oklch(0.97 0.04 70);
+  --danger: oklch(0.55 0.2 25);
+  --danger-soft: oklch(0.97 0.03 25);
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 14px;
+  --r-xl: 20px;
+
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md: 0 2px 8px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-lg: 0 12px 32px -8px rgba(15, 23, 42, 0.12), 0 4px 12px -4px rgba(15, 23, 42, 0.06);
+
+  --font-sans: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Layout, spacing and clinical viewer aliases converted from Alfonzo */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  --layout-max: 1320px;
+  --landing-max: 1240px;
+  --sidebar-w: 260px;
+  --topbar-h: 64px;
+
+  --bp-sm: 640px;
+  --bp-md: 720px;
+  --bp-lg: 1024px;
+  --bp-xl: 1200px;
+
+  --dicom-bg: oklch(0.115 0.012 250);
+  --dicom-surface: oklch(0.155 0.014 250);
+  --dicom-surface-2: oklch(0.18 0.016 250);
+  --dicom-surface-3: oklch(0.23 0.015 250);
+  --dicom-border: oklch(0.3 0.015 250);
+  --dicom-accent: oklch(0.58 0.13 235);
+  --dicom-text: oklch(0.9 0.01 250);
+  --dicom-muted: oklch(0.68 0.02 250);
+}

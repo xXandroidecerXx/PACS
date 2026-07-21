@@ -1,0 +1,16 @@
+# Zip files
+*.zip
+Frontend.zip
+
+# Node / Angular
+**/node_modules/
+**/.angular/
+**/dist/
+
+# Python / Flask
+**/__pycache__/
+**/*.pyc
+*.pyc
+
+# Local storage files / large datasets
+Backend/storage/dicom/*.dcm

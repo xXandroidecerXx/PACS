@@ -1,0 +1,82 @@
+<header class="lp-header">
+  <a class="lp-brand" routerLink="/" aria-label="Inicio IGBJ">
+    <img src="/logo3.png" alt="IGBJ" class="lp-logo" />
+    <span class="lp-brand-text">
+      <span class="lp-brand-name">IGBJ</span>
+      <span class="lp-brand-sub">Instituto de Gastroenterología<br />Boliviano Japonés</span>
+    </span>
+  </a>
+
+  <nav class="lp-nav" aria-label="Navegación principal">
+    <a
+      class="lp-nav-link"
+      *ngIf="button"
+      routerLink="/"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }">
+      Inicio
+    </a>
+
+    <div class="lp-nav-item" [class.open]="openDropdown === 'nosotros'">
+      <a class="lp-nav-link" *ngIf="button" routerLink="/nosotros" routerLinkActive="active" (click)="closeDropdown()">
+        Nosotros
+      </a>
+      <button
+        class="lp-dropdown-toggle"
+        type="button"
+        [attr.aria-expanded]="openDropdown === 'nosotros'"
+        aria-label="Mostrar submenú de Nosotros"
+        (click)="toggleDropdown('nosotros', $event)">
+        <svg class="lp-chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div class="lp-dropdown">
+        <a *ngFor="let no of nosotros" class="lp-dropdown-item" [routerLink]="['/nosotros', no.value]" (click)="closeDropdown()">{{ no.label }}</a>
+      </div>
+    </div>
+
+    <div class="lp-nav-item" [class.open]="openDropdown === 'servicios'">
+      <a class="lp-nav-link" *ngIf="button" routerLink="/servicios" routerLinkActive="active" (click)="closeDropdown()">
+        Servicios
+      </a>
+      <button
+        class="lp-dropdown-toggle"
+        type="button"
+        [attr.aria-expanded]="openDropdown === 'servicios'"
+        aria-label="Mostrar submenú de Servicios"
+        (click)="toggleDropdown('servicios', $event)">
+        <svg class="lp-chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div class="lp-dropdown lp-dropdown-wide">
+        <a *ngFor="let se of servicios" class="lp-dropdown-item" [routerLink]="['/servicios', se.value]" (click)="closeDropdown()">{{ se.label }}</a>
+      </div>
+    </div>
+
+    <a class="lp-nav-link" *ngIf="button" routerLink="/boletin" routerLinkActive="active">Boletín</a>
+    <a class="lp-nav-link" *ngIf="button" routerLink="/contactos" routerLinkActive="active">Contactos</a>
+
+    <div class="lp-nav-item" [class.open]="openDropdown === 'reservas'">
+      <button class="lp-nav-link" *ngIf="button" type="button" [attr.aria-expanded]="openDropdown === 'reservas'" (click)="toggleDropdown('reservas', $event)">
+        Reservas
+        <svg class="lp-chevron" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      <div class="lp-dropdown lp-dropdown-right">
+        <a *ngFor="let re of reservas" class="lp-dropdown-item" routerLink="/login" (click)="closeDropdown()">{{ re.label }}</a>
+      </div>
+    </div>
+  </nav>
+
+  <a class="lp-login" *ngIf="button" routerLink="/login">
+    <svg class="lp-login-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+      <path d="m10 17 5-5-5-5" />
+      <path d="M15 12H3" />
+    </svg>
+    Iniciar Sesión
+  </a>
+</header>

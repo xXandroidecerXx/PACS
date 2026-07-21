@@ -1,0 +1,12 @@
+<div class="admin-layout">
+  <app-sidebar-admin [open]="sidebarOpen" (closeMenu)="sidebarOpen = false"></app-sidebar-admin>
+
+  <div class="admin-main-content">
+    <app-header-admin (menuToggle)="sidebarOpen = !sidebarOpen"></app-header-admin>
+
+    <div class="dashboard-wrapper">
+
+      <router-outlet></router-outlet>
+    </div>
+  </div>
+</div>

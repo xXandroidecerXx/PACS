@@ -1,0 +1,241 @@
+<div class="stats-row" role="list" aria-label="Resumen general del sistema">
+  <div class="stat-card" *ngFor="let stat of stats" [class.is-loading]="statsLoading" role="listitem">
+    <div class="stat-info">
+      <span class="stat-title">{{ stat.title }}</span>
+
+      <ng-container *ngIf="!statsLoading; else statSkeleton">
+        <h2 class="stat-value">{{ stat.value !== null ? stat.value : '—' }}</h2>
+        <span class="stat-subtitle">{{ stat.value !== null ? stat.subtitle : 'No disponible en este momento' }}</span>
+      </ng-container>
+      <ng-template #statSkeleton>
+        <div class="stat-skeleton stat-skeleton-value" aria-hidden="true"></div>
+        <div class="stat-skeleton stat-skeleton-subtitle" aria-hidden="true"></div>
+      </ng-template>
+    </div>
+
+    <div class="stat-icon" [ngClass]="'tone-' + stat.tone" aria-hidden="true">
+      <svg viewBox="0 0 24 24" [ngSwitch]="stat.key">
+        <ng-container *ngSwitchCase="'pacientes'">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+        </ng-container>
+        <ng-container *ngSwitchCase="'medicos'">
+          <path d="M11 2v6"/><path d="M5 2v6"/><path d="M5 8a6 6 0 0 0 12 0"/><path d="M17 8V2"/><path d="M11 14v2a4 4 0 0 0 8 0v-1"/><circle cx="20" cy="10" r="2"/>
+        </ng-container>
+        <ng-container *ngSwitchCase="'especialistas'">
+          <path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0-7-7"/><path d="M9 14h.01"/><path d="M15 14h.01"/><path d="M12 11v6"/>
+        </ng-container>
+        <ng-container *ngSwitchCase="'ordenes'">
+          <path d="M9 5h6"/><path d="M9 12h6"/><path d="M9 19h6"/><rect x="4" y="3" width="16" height="18" rx="2"/>
+        </ng-container>
+        <ng-container *ngSwitchCase="'estudios'">
+          <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/>
+        </ng-container>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<div class="main-content-card mt-4">
+  <div class="card-header">
+    <h2>Registro Rápido de Personal y Pacientes</h2>
+  </div>
+
+  <div class="tabs-nav" role="tablist" aria-label="Tipo de registro" (keydown)="onTabKeydown($event)">
+    <button
+      class="nav-tab"
+      role="tab"
+      id="tab-pacientes"
+      [attr.aria-selected]="activeTab === 'pacientes'"
+      aria-controls="panel-pacientes"
+      [tabindex]="activeTab === 'pacientes' ? 0 : -1"
+      [ngClass]="{'active': activeTab === 'pacientes'}"
+      (click)="switchTab('pacientes')">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 21a8 8 0 0 0-16 0"/><circle cx="12" cy="7" r="4"/></svg></span> Pacientes
+    </button>
+    <button
+      class="nav-tab"
+      role="tab"
+      id="tab-medicos"
+      [attr.aria-selected]="activeTab === 'medicos'"
+      aria-controls="panel-medicos"
+      [tabindex]="activeTab === 'medicos' ? 0 : -1"
+      [ngClass]="{'active': activeTab === 'medicos'}"
+      (click)="switchTab('medicos')">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M11 2v6"/><path d="M5 2v6"/><path d="M5 8a6 6 0 0 0 12 0"/><path d="M17 8V2"/><path d="M11 14v2a4 4 0 0 0 8 0v-1"/><circle cx="20" cy="10" r="2"/></svg></span> Médicos
+    </button>
+    <button
+      class="nav-tab"
+      role="tab"
+      id="tab-tecnicos"
+      [attr.aria-selected]="activeTab === 'tecnicos'"
+      aria-controls="panel-tecnicos"
+      [tabindex]="activeTab === 'tecnicos' ? 0 : -1"
+      [ngClass]="{'active': activeTab === 'tecnicos'}"
+      (click)="switchTab('tecnicos')">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10"/><path d="M7 12h6"/><path d="M7 16h3"/></svg></span> Técnicos
+    </button>
+    <button
+      class="nav-tab"
+      role="tab"
+      id="tab-especialistas"
+      [attr.aria-selected]="activeTab === 'especialistas'"
+      aria-controls="panel-especialistas"
+      [tabindex]="activeTab === 'especialistas' ? 0 : -1"
+      [ngClass]="{'active': activeTab === 'especialistas'}"
+      (click)="switchTab('especialistas')">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 18h8"/><path d="M3 22h18"/><path d="M14 22a7 7 0 1 0-7-7"/><path d="M9 14h.01"/><path d="M15 14h.01"/><path d="M12 11v6"/></svg></span> Especialistas
+    </button>
+  </div>
+
+  <div class="tab-content">
+
+    <div class="form-section fade-in" id="panel-pacientes" role="tabpanel" aria-labelledby="tab-pacientes" tabindex="0" *ngIf="activeTab === 'pacientes'">
+      <form (ngSubmit)="savePaciente()">
+        <div class="form-grid">
+          <div class="input-group">
+            <label>Nro. de Historial Clínico</label>
+            <input type="text" [(ngModel)]="pacienteForm.historia" name="historia" placeholder="Ej: 10452" numbersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Cédula de Identidad</label>
+            <input type="text" [(ngModel)]="pacienteForm.ci" name="ci" placeholder="Ej: 12345678" numbersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Nombres</label>
+            <input type="text" [(ngModel)]="pacienteForm.nombre" name="nombre" placeholder="Ej: Beysabel" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="pacienteForm.apellido" name="apellido" placeholder="Ej: Veizaga" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Fecha de Nacimiento</label>
+            <input type="date" [(ngModel)]="pacienteForm.fecha_nac" name="fecha_nac" required>
+          </div>
+          <div class="input-group">
+            <label>Sexo</label>
+            <select [(ngModel)]="pacienteForm.sexo" name="sexo" required>
+              <option value="" disabled selected>Seleccione</option>
+              <option value="M">Masculino</option>
+              <option value="F">Femenino</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="isSaving && activeTab === 'pacientes'">
+            {{ (isSaving && activeTab === 'pacientes') ? 'Registrando...' : 'Registrar Paciente' }}
+          </button>
+        </div>
+        <div *ngIf="notification && activeTab === 'pacientes'" class="notification-box fade-in" [ngClass]="notification.type">
+          <span class="icon">{{ notification.type === 'success' ? '✅' : '⚠️' }}</span>
+          {{ notification.message }}
+        </div>
+      </form>
+    </div>
+
+    <div class="form-section fade-in" id="panel-medicos" role="tabpanel" aria-labelledby="tab-medicos" tabindex="0" *ngIf="activeTab === 'medicos'">
+      <form (ngSubmit)="saveMedico()">
+        <div class="form-grid">
+          <div class="input-group">
+            <label>Usuario (Login)</label>
+            <input type="text" [(ngModel)]="medicoForm.username" name="username" placeholder="Nombre de usuario" required>
+          </div>
+          <div class="input-group">
+            <label>Contraseña Temporal</label>
+            <input type="password" [(ngModel)]="medicoForm.password" name="password" placeholder="*****" required>
+          </div>
+          <div class="input-group">
+            <label>Nombres</label>
+            <input type="text" [(ngModel)]="medicoForm.nombre" name="nombre" placeholder="Ej: Beysabel" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="medicoForm.apellido" name="apellido" placeholder="Ej: Veizaga" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Consultorio</label>
+            <input type="text" [(ngModel)]="medicoForm.consultorio" name="consultorio" placeholder="Nro. o Ubicación">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="isSaving && activeTab === 'medicos'">
+            {{ (isSaving && activeTab === 'medicos') ? 'Registrando...' : 'Crear Accesos Médico' }}
+          </button>
+        </div>
+        <div *ngIf="notification && activeTab === 'medicos'" class="notification-box fade-in" [ngClass]="notification.type">
+          <span class="icon">{{ notification.type === 'success' ? '✅' : '⚠️' }}</span>
+          {{ notification.message }}
+        </div>
+      </form>
+    </div>
+
+    <div class="form-section fade-in" id="panel-tecnicos" role="tabpanel" aria-labelledby="tab-tecnicos" tabindex="0" *ngIf="activeTab === 'tecnicos'">
+      <form (ngSubmit)="saveTecnico()">
+        <div class="form-grid">
+          <div class="input-group">
+            <label>Usuario (Login)</label>
+            <input type="text" [(ngModel)]="tecnicoForm.username" name="username" placeholder="Nombre de usuario" required>
+          </div>
+          <div class="input-group">
+            <label>Contraseña Temporal</label>
+            <input type="password" [(ngModel)]="tecnicoForm.password" name="password" placeholder="*****" required>
+          </div>
+          <div class="input-group">
+            <label>Nombres</label>
+            <input type="text" [(ngModel)]="tecnicoForm.nombre" name="nombre" placeholder="Ej: Beysabel" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="tecnicoForm.apellido" name="apellido" placeholder="Ej: Veizaga" lettersOnly required>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="isSaving && activeTab === 'tecnicos'">
+            {{ (isSaving && activeTab === 'tecnicos') ? 'Registrando...' : 'Crear Accesos Técnico' }}
+          </button>
+        </div>
+        <div *ngIf="notification && activeTab === 'tecnicos'" class="notification-box fade-in" [ngClass]="notification.type">
+          <span class="icon">{{ notification.type === 'success' ? '✅' : '⚠️' }}</span>
+          {{ notification.message }}
+        </div>
+      </form>
+    </div>
+
+    <div class="form-section fade-in" id="panel-especialistas" role="tabpanel" aria-labelledby="tab-especialistas" tabindex="0" *ngIf="activeTab === 'especialistas'">
+      <form (ngSubmit)="saveEspecialista()">
+        <div class="form-grid">
+          <div class="input-group">
+            <label>Usuario (Login)</label>
+            <input type="text" [(ngModel)]="especialistaForm.username" name="username" placeholder="Nombre de usuario" required>
+          </div>
+          <div class="input-group">
+            <label>Contraseña Temporal</label>
+            <input type="password" [(ngModel)]="especialistaForm.password" name="password" placeholder="*****" required>
+          </div>
+          <div class="input-group">
+            <label>Nombres</label>
+            <input type="text" [(ngModel)]="especialistaForm.nombre" name="nombre" placeholder="Ej: Beysabel" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Apellidos</label>
+            <input type="text" [(ngModel)]="especialistaForm.apellido" name="apellido" placeholder="Ej: Veizaga" lettersOnly required>
+          </div>
+          <div class="input-group">
+            <label>Especialidad</label>
+            <input type="text" [(ngModel)]="especialistaForm.especialidad" name="especialidad" placeholder="Ej: Radiología">
+          </div>
+        </div>
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" [disabled]="isSaving && activeTab === 'especialistas'">
+            {{ (isSaving && activeTab === 'especialistas') ? 'Registrando...' : 'Crear Accesos Especialista' }}
+          </button>
+        </div>
+        <div *ngIf="notification && activeTab === 'especialistas'" class="notification-box fade-in" [ngClass]="notification.type">
+          <span class="icon">{{ notification.type === 'success' ? '✅' : '⚠️' }}</span>
+          {{ notification.message }}
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>

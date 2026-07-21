@@ -1,0 +1,63 @@
+<div class="dicom-container fade-in">
+  <header class="dicom-header">
+    <div class="header-left">
+      <div class="logo-section">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="header-icon">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 3v6M12 15v6M3 12h6M15 12h6" />
+        </svg>
+        <h2>Visor DICOM</h2>
+      </div>
+      <div class="patient-info">
+        <span class="placeholder">Cargue un estudio DICOM local para visualizar</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="dicom-body">
+    <main
+      class="viewer-area"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave($event)"
+      (drop)="onDrop($event)"
+    >
+      <div class="upload-prompt" [class.dragging]="isDragging">
+        <div class="upload-content">
+          <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+          </svg>
+          <h3>Cargar estudio DICOM</h3>
+          <p>Arrastre uno o varios archivos .dcm aquí o</p>
+          <label class="upload-btn">
+            <input
+              type="file"
+              accept=".dcm,application/dicom"
+              multiple
+              (change)="onFileSelected($event)"
+            />
+            Seleccionar archivos
+          </label>
+          <p class="upload-hint">Formatos soportados: .dcm, DICOM</p>
+        </div>
+      </div>
+
+      <div class="isDragging-overlay" *ngIf="isDragging">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+        </svg>
+        <p>Suelte los archivos para cargar</p>
+      </div>
+    </main>
+  </div>
+</div>
+
+<app-visor
+  *ngIf="estudioLocal as estudio"
+  [estudio]="estudio"
+  [editable]="true"
+  [hallazgos]="hallazgosLocales"
+  [permitirAgregarArchivos]="true"
+  (hallazgosChange)="actualizarHallazgos($event)"
+  (cerrar)="exitViewer()"
+></app-visor>
